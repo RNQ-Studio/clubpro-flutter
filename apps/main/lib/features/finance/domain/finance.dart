@@ -4,7 +4,11 @@ class WalletSummary {
       {this.available = 0,
       this.packageReserve = 0,
       this.payoutHold = 0,
+      this.circulation,
+      this.canCollect = false,
       this.identityId = ''});
+  final int? circulation;
+  final bool canCollect;
   final int available, packageReserve, payoutHold;
   final String identityId;
   int get total => available + packageReserve + payoutHold;
@@ -23,11 +27,12 @@ class WalletTransaction {
       required this.kind,
       required this.amount,
       required this.createdAt,
+      this.note = '',
       this.communityName = '',
       this.reference = '',
       this.actor = '',
       this.postings = const []});
-  final String id, kind, createdAt, communityName, reference, actor;
+  final String id, kind, createdAt, communityName, reference, actor, note;
   final int amount;
   final List<LedgerPosting> postings;
 }
@@ -215,4 +220,18 @@ class FinanceAuthenticationException implements Exception {
   const FinanceAuthenticationException();
   @override
   String toString() => 'Sesi berakhir. Silakan masuk kembali.';
+}
+
+class CentralBank {
+  const CentralBank(
+      {required this.version,
+      required this.bankName,
+      required this.number,
+      required this.holder,
+      this.canEdit = false});
+  final int version;
+  final String bankName, number, holder;
+  final bool canEdit;
+  bool get configured =>
+      bankName.isNotEmpty && number.isNotEmpty && holder.isNotEmpty;
 }

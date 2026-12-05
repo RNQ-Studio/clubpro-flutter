@@ -176,12 +176,16 @@ class RupiahField extends StatelessWidget {
       {super.key,
       required this.controller,
       required this.label,
+      this.minimum,
+      this.maximum = 1000000000,
       this.zero = false,
       this.enabled = true,
       this.onChanged});
   final TextEditingController controller;
   final String label;
   final bool zero, enabled;
+  final int? minimum;
+  final int maximum;
   final ValueChanged<String>? onChanged;
   @override
   Widget build(BuildContext context) => TextFormField(
@@ -192,7 +196,11 @@ class RupiahField extends StatelessWidget {
         FilteringTextInputFormatter.digitsOnly,
         LengthLimitingTextInputFormatter(10)
       ],
-      validator: (v) => positiveRupiah(v, zero: zero),
+      validator: (v) =>
+          positiveRupiah(v, zero: zero, max: maximum) ??
+          (minimum != null && (int.tryParse(v ?? '') ?? 0) < minimum!
+              ? 'Minimal ${formatRupiah(minimum!)}.'
+              : null),
       onChanged: onChanged,
       decoration: InputDecoration(
           labelText: label,

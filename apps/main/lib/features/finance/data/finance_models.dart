@@ -38,6 +38,9 @@ WalletSummary walletFromJson(Map<String, dynamic> j) {
     throw const FinanceDataException();
   }
   return WalletSummary(
+      circulation:
+          j['circulation'] == null ? null : requiredMoney(j['circulation']),
+      canCollect: j['can_collect'] == true,
       available: available,
       packageReserve: reserved,
       payoutHold: held,
@@ -48,6 +51,7 @@ WalletTransaction transactionFromJson(Map<String, dynamic> j) =>
     WalletTransaction(
         id: textOf(j['id']),
         kind: textOf(j['operation']),
+        note: textOf(financeMap(j['metadata'])['note']),
         amount: requiredMoney(j['amount']),
         createdAt: textOf(j['created_at']),
         communityName: textOf(j['community_id']),
@@ -162,3 +166,10 @@ List<InactiveSubject> inactiveFromJson(Map<String, dynamic> j) => [
             entitlement: entitlementFromJson(
                 financeMap(financeMap(j['community'])['entitlement']))),
     ];
+
+CentralBank centralBankFromJson(Map<String, dynamic> j) => CentralBank(
+    version: money(j['version']),
+    bankName: textOf(j['bank_name']),
+    number: textOf(j['account_number']),
+    holder: textOf(j['account_name']),
+    canEdit: j['can_edit'] == true);

@@ -119,6 +119,25 @@ const transactionFixture = WalletTransaction(
     postings: [LedgerPosting('available', 200000)]);
 
 class FakeFinance implements FinanceRepository {
+  CentralBank bank = const CentralBank(
+      version: 1,
+      bankName: 'Bank Pusat',
+      number: '00000123',
+      holder: 'Pusat Uji');
+  Map<String, Object?>? collection, bankChange;
+  @override
+  Future<CentralBank> centralBank() async => bank;
+  @override
+  Future<void> changeBank(Map<String, Object?> data) async {
+    bankChange = data;
+  }
+
+  @override
+  Future<void> collectIncome(
+      String? communityId, Map<String, Object?> data) async {
+    collection = {...data, 'community': communityId};
+  }
+
   BillingNoticeFeed noticeValue = const BillingNoticeFeed([
     BillingNotice(
         'notice-1',
@@ -371,6 +390,35 @@ Future<void> visible(WidgetTester t, Finder finder) async {
 }
 
 void main() {
+  testWidgets(
+      'kekayaan dan pemindahan pendapatan memakai saldo kas yang tersedia',
+      (tester) async {
+    size(tester);
+    final repo = FakeFinance()
+      ..walletValue = const WalletSummary(
+          available: 40000, circulation: 275000, canCollect: true);
+    await tester.pumpWidget(financeApp(
+        const WalletScreen(scope: 'community', communityId: '1'),
+        repo: repo));
+    await tester.pumpAndSettle();
+    expect(find.text('Kekayaan komunitas'), findsOneWidget);
+    await tester.tap(find.text('Pindahkan pendapatan ke dompet saya'));
+    await tester.pumpAndSettle();
+    final fields = find.descendant(
+        of: find.byType(AlertDialog), matching: find.byType(TextFormField));
+    await tester.enterText(fields.at(0), '40001');
+    await tester.enterText(fields.at(1), '123456');
+    await tester.tap(find.text('Pindahkan ke dompet'));
+    await tester.pump();
+    expect(repo.collection, isNull);
+    await tester.enterText(fields.at(0), '35000');
+    await tester.tap(find.text('Pindahkan ke dompet'));
+    await tester.pumpAndSettle();
+    expect(repo.collection?['amount'], 35000);
+    expect(repo.collection?['community'], '1');
+    expect(repo.collection?['idempotency_key'], isNotEmpty);
+  });
+
   testWidgets(
       'wallet buckets do not offer held funds as available; filter and detail work',
       (t) async {

@@ -722,3 +722,37 @@ final class InactiveSubjectsFamily extends $Family
   @override
   String toString() => r'inactiveSubjectsProvider';
 }
+
+@ProviderFor(centralBank)
+final centralBankProvider = CentralBankProvider._();
+
+final class CentralBankProvider extends $FunctionalProvider<
+        AsyncValue<CentralBank>, CentralBank, FutureOr<CentralBank>>
+    with $FutureModifier<CentralBank>, $FutureProvider<CentralBank> {
+  CentralBankProvider._()
+      : super(
+          from: null,
+          argument: null,
+          retry: _noRetry,
+          name: r'centralBankProvider',
+          isAutoDispose: true,
+          dependencies: null,
+          $allTransitiveDependencies: null,
+        );
+
+  @override
+  String debugGetCreateSourceHash() => _$centralBankHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<CentralBank> $createElement(
+          $ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<CentralBank> create(Ref ref) {
+    return centralBank(ref);
+  }
+}
+
+String _$centralBankHash() => r'e7c8a4d92caa41755b83494da95902d8be49bbf1';

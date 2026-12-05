@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../dues/presentation/widgets/dues_visuals.dart';
 import 'finance_providers.dart';
 import 'finance_widgets.dart';
+import 'treasury_dialog.dart';
 
 class WalletScreen extends ConsumerStatefulWidget {
   const WalletScreen({super.key, this.scope = 'identity', this.communityId});
@@ -44,17 +45,74 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
             ]),
         body: FinanceBody(children: [
           summary.when(
-              data: (w) => WalletBalanceCard(
-                  wallet: w,
-                  personal: widget.scope == 'identity',
-                  title: widget.scope == 'platform'
-                      ? 'Pendapatan iuran aplikasi'
-                      : widget.scope == 'community'
-                          ? 'Saldo komunitas'
-                          : 'Saldo uang digital'),
+              data: (w) => Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (w.circulation != null)
+                          FinanceSection(
+                              title: widget.scope == 'platform'
+                                  ? 'Saldo digital beredar di CEO'
+                                  : 'Kekayaan komunitas',
+                              child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(formatRupiah(w.circulation!),
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .headlineMedium),
+                                    Text(widget.scope == 'platform'
+                                        ? 'Setiap dompet anggota dihitung satu kali.'
+                                        : 'Total dompet anggota aktif, termasuk dana paket dan pencairan tertahan.')
+                                  ])),
+                        WalletBalanceCard(
+                            wallet: w,
+                            personal: widget.scope == 'identity',
+                            title: widget.scope == 'platform'
+                                ? 'Pendapatan iuran aplikasi'
+                                : widget.scope == 'community'
+                                    ? 'Pendapatan komunitas'
+                                    : 'Saldo uang digital'),
+                        if (w.canCollect)
+                          FilledButton.icon(
+                              onPressed: w.available <= 0
+                                  ? null
+                                  : () => showDialog<bool>(
+                                      context: context,
+                                      barrierDismissible: false,
+                                      builder: (_) => TreasuryDialog.collect(
+                                          available: w.available,
+                                          communityId: widget.communityId)),
+                              icon: const Icon(
+                                  Icons.account_balance_wallet_outlined),
+                              label: const Text(
+                                  'Pindahkan pendapatan ke dompet saya')),
+                      ]),
               loading: () => const LinearProgressIndicator(),
               error: (e, _) => FinanceError(
                   error: e, retry: () => ref.invalidate(summaryProvider))),
+          if ((widget.scope == 'identity'
+                  ? ref.watch(centralBankProvider).value
+                  : null)
+              case final bank? when bank.canEdit)
+            Wrap(spacing: 8, children: [
+              OutlinedButton.icon(
+                  onPressed: () => showDialog<bool>(
+                      context: context,
+                      barrierDismissible: false,
+                      builder: (_) => TreasuryDialog.bank(bank: bank)),
+                  icon: const Icon(Icons.account_balance_outlined),
+                  label: const Text('Rekening pusat CEO')),
+              OutlinedButton.icon(
+                  onPressed: () =>
+                      context.push('${AppRoutes.wallet}?scope=platform'),
+                  icon: const Icon(Icons.savings_outlined),
+                  label: const Text('Saldo CEO')),
+              OutlinedButton.icon(
+                  onPressed: () =>
+                      context.push('${AppRoutes.paymentReceipts}?manage=1'),
+                  icon: const Icon(Icons.fact_check_outlined),
+                  label: const Text('Verifikasi top up pusat')),
+            ]),
           if (widget.scope == 'identity')
             Wrap(spacing: 10, runSpacing: 10, children: [
               FilledButton.icon(
@@ -186,6 +244,8 @@ class WalletTransactionScreen extends ConsumerWidget {
                           SelectableText('ID: ${t.id}'),
                           Text('Tanggal: ${financeDate(t.createdAt)}'),
                           Text('Referensi: ${t.reference}'),
+                          if (t.note.isNotEmpty)
+                            SelectableText('Berita transfer: ${t.note}'),
                           Text('Pelaku: ${t.actor}'),
                           if (t.communityName.isNotEmpty)
                             Text('Konteks komunitas: ${t.communityName}'),

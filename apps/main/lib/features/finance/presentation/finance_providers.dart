@@ -68,3 +68,7 @@ void invalidateFinance(void Function(ProviderOrFamily provider) invalidate) {
   invalidate(billingOverviewProvider);
   invalidate(inactiveSubjectsProvider);
 }
+
+@Riverpod(retry: _noRetry)
+Future<CentralBank> centralBank(Ref ref) =>
+    ref.watch(financeRepositoryProvider).centralBank();

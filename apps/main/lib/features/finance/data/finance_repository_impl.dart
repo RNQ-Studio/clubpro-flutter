@@ -6,6 +6,25 @@ import 'finance_remote_data_source.dart';
 class FinanceRepositoryImpl implements FinanceRepository {
   const FinanceRepositoryImpl(this.remote);
   final FinanceRemoteDataSource remote;
+  @override
+  Future<CentralBank> centralBank() async =>
+      centralBankFromJson(await remote.get('wallet/central-bank'));
+  @override
+  Future<void> changeBank(Map<String, Object?> data) async {
+    await remote.put('wallet/central-bank', data);
+  }
+
+  @override
+  Future<void> collectIncome(
+      String? communityId, Map<String, Object?> data) async {
+    await remote.post(
+        communityId == null
+            ? 'wallet/platform/collect'
+            : '${_base(communityId)}/wallet/collect',
+        data);
+  }
+
+  String _receiptBase(String id) => id.isEmpty ? 'wallet' : _base(id);
   String _base(String id) => 'communities/$id';
   FinancePage<T> _page<T>(
           Map<String, dynamic> j, T Function(Map<String, dynamic>) parse) =>
@@ -71,16 +90,20 @@ class FinanceRepositoryImpl implements FinanceRepository {
         communityId == null
             ? 'wallet/receipts'
             : '${_base(communityId)}/receipts',
-        {'page': page, if (status.isNotEmpty) 'status': status});
+        {
+          'page': page,
+          if (communityId == null && manage) 'manage': 1,
+          if (status.isNotEmpty) 'status': status
+        });
     return _page(j, receiptFromJson);
   }
 
   @override
   Future<PaymentReceipt> submitReceipt(Map<String, Object?> fields) async {
-    final community = fields['community_id'].toString();
+    final community = fields['community_id']?.toString() ?? '';
     final scope = fields['scope']?.toString();
     final path = scope == null
-        ? '${_base(community)}/topups'
+        ? '${_receiptBase(community)}/topups'
         : '${_base(community)}/receipts';
     return receiptFromJson(await remote.post(
         path,
@@ -93,13 +116,13 @@ class FinanceRepositoryImpl implements FinanceRepository {
   Future<PaymentReceipt> verifyReceipt(
           String id, Map<String, Object?> fields) async =>
       receiptFromJson(await remote.post(
-          '${_base(fields['community_id'].toString())}/receipts/$id/verify',
+          '${_receiptBase(fields['community_id']?.toString() ?? '')}/receipts/$id/verify',
           {...fields}..remove('community_id')));
   @override
   Future<PaymentReceipt> rejectReceipt(
           String communityId, String id, String reason, String key) async =>
       receiptFromJson(await remote.post(
-          '${_base(communityId)}/receipts/$id/reject',
+          '${_receiptBase(communityId)}/receipts/$id/reject',
           {'note': reason, 'idempotency_key': key}));
   @override
   Future<BillingOverview> billing(String communityId,

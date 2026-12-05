@@ -55,7 +55,7 @@ class _TopupScreenState extends ConsumerState<TopupScreen> {
 
   Future<void> _send() async {
     if (_sending || !(_form.currentState?.validate() ?? false)) return;
-    if (_community == null) {
+    if (widget.scope != null && _community == null) {
       setState(() => _error = 'Pilih komunitas penerima transfer.');
       return;
     }
@@ -76,7 +76,9 @@ class _TopupScreenState extends ConsumerState<TopupScreen> {
           .read(communityRepositoryProvider)
           .uploadImage(_proof!, category: 'dues-proof');
       final result = await ref.read(financeRepositoryProvider).submitReceipt({
-        'community_id': _community,
+        if (_community != null) 'community_id': _community,
+        if (widget.scope == null)
+          'bank_version': ref.read(centralBankProvider).requireValue.version,
         'claimed_amount': int.parse(_amount.text),
         'proof_asset_id': _assetId,
         'bank_reference': _reference.text.trim(),
@@ -116,6 +118,7 @@ class _TopupScreenState extends ConsumerState<TopupScreen> {
         : ref.watch(billingOverviewProvider(_community!,
             scope: scope ?? 'member', targetMemberId: widget.targetMemberId));
     final overview = billing?.value;
+    final central = scope == null ? ref.watch(centralBankProvider) : null;
     if (sent != null) {
       return Scaffold(
           appBar: AppBar(title: const Text('Bukti diajukan')),
@@ -129,9 +132,10 @@ class _TopupScreenState extends ConsumerState<TopupScreen> {
             SelectableText('ID pengajuan: ${sent.id}'),
             const SizedBox(height: 16),
             FilledButton(
-                onPressed: () => context.push(widget.targetMemberId == null
-                    ? '${AppRoutes.paymentReceipts}?community=$_community'
-                    : AppRoutes.paymentReceipts),
+                onPressed: () => context.push(
+                    widget.targetMemberId == null && _community != null
+                        ? '${AppRoutes.paymentReceipts}?community=$_community'
+                        : AppRoutes.paymentReceipts),
                 child: const Text('Lihat status & riwayat')),
             TextButton(
                 onPressed: () => context.go(scope == null
@@ -147,7 +151,7 @@ class _TopupScreenState extends ConsumerState<TopupScreen> {
         body: Form(
             key: _form,
             child: FinanceBody(children: [
-              if (widget.communityId == null)
+              if (widget.communityId == null && scope != null)
                 ref.watch(joinedCommunitiesProvider).when(
                     loading: () => const LinearProgressIndicator(),
                     error: (e, _) => FinanceError(
@@ -178,14 +182,27 @@ class _TopupScreenState extends ConsumerState<TopupScreen> {
                             validator: (v) =>
                                 v == null ? 'Pilih komunitas.' : null)),
               const SizedBox(height: 16),
-              if (billing != null)
+              if (central != null)
+                central.when(
+                    loading: () => const LinearProgressIndicator(),
+                    error: (e, _) => FinanceError(
+                        error: e,
+                        retry: () => ref.invalidate(centralBankProvider)),
+                    data: (bank) => bank.configured
+                        ? FinanceSection(
+                            title: 'Rekening pusat CEO',
+                            child: SelectableText(
+                                '${bank.bankName} · ${bank.number}\na.n. ${bank.holder}'))
+                        : const FinanceMessage(
+                            'Rekening pusat belum diatur oleh pemilik CEO.')),
+              if (scope != null && billing != null)
                 billing.when(
                     loading: () => const LinearProgressIndicator(),
                     error: (e, _) => FinanceError(
                         error: e,
                         retry: () => ref.invalidate(billingOverviewProvider(
                             _community!,
-                            scope: scope ?? 'member',
+                            scope: scope,
                             targetMemberId: widget.targetMemberId))),
                     data: (b) => BankInstructions(settings: b.settings)),
               if (scope != null && overview != null) ...[
@@ -296,7 +313,9 @@ class _TopupScreenState extends ConsumerState<TopupScreen> {
               FilledButton.icon(
                   key: const Key('receipt-submit'),
                   onPressed: _sending ||
-                          _community == null ||
+                          (scope == null
+                              ? central?.value?.configured != true
+                              : _community == null) ||
                           (scope != null && overview == null)
                       ? null
                       : _send,

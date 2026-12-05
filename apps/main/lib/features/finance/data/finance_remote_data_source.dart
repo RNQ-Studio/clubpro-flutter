@@ -11,6 +11,8 @@ class FinanceRemoteDataSource {
       _request(() => dio.get('v1/$path', queryParameters: query));
   Future<Map<String, dynamic>> post(String path, Map<String, Object?> fields) =>
       _request(() => dio.post('v1/$path', data: fields));
+  Future<Map<String, dynamic>> put(String path, Map<String, Object?> fields) =>
+      _request(() => dio.put('v1/$path', data: fields));
   Future<Map<String, dynamic>> patch(
           String path, Map<String, Object?> fields) =>
       _request(() => dio.patch('v1/$path', data: fields));

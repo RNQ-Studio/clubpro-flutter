@@ -1,6 +1,9 @@
 import 'finance.dart';
 
 abstract interface class FinanceRepository {
+  Future<CentralBank> centralBank();
+  Future<void> changeBank(Map<String, Object?> data);
+  Future<void> collectIncome(String? communityId, Map<String, Object?> data);
   Future<BillingNoticeFeed> notices();
   Future<void> readNotice(String id);
   Future<WalletSummary> wallet(
