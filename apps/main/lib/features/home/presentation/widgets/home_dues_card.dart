@@ -7,6 +7,7 @@ import '../../../community/presentation/widgets/community_visuals.dart';
 import '../../../dues/domain/entities/dues.dart';
 import '../../../dues/presentation/dues_providers.dart';
 import '../../../dues/presentation/widgets/dues_visuals.dart';
+import '../../../finance/presentation/finance_widgets.dart' show financeDate;
 
 /// Status iuran ringkas; rincian periode tetap tersedia dari kartu.
 class HomeDuesCard extends ConsumerWidget {
@@ -18,6 +19,32 @@ class HomeDuesCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final overview = ref.watch(duesOverviewProvider(communityId, null)).value;
     final me = overview?.me;
+    final entitlement = me?.calendar.entitlement;
+    if (entitlement != null) {
+      final until = entitlement.state == 'trial'
+          ? entitlement.trialEnd
+          : entitlement.validUntil;
+      void openBilling() =>
+          context.push(AppRoutes.communityBilling(communityId));
+      return Card(
+        child: ListTile(
+          key: const Key('home-dues-card'),
+          onTap: openBilling,
+          leading: const Icon(Icons.event_available_outlined),
+          title: Text(
+              entitlement.state == 'trial'
+                  ? 'Masa gratis 7 hari'
+                  : 'Iuran · ${entitlement.label}',
+              key: const Key('home-dues-headline')),
+          subtitle:
+              until == null ? null : Text('Jatuh tempo ${financeDate(until)}'),
+          trailing: TextButton(
+              key: const Key('home-dues-pay'),
+              onPressed: openBilling,
+              child: const Text('Pembayaran')),
+        ),
+      );
+    }
     if (overview == null || !overview.settings.configured || me == null) {
       return const SizedBox.shrink();
     }

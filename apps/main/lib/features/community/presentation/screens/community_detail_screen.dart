@@ -49,7 +49,7 @@ class CommunityDetailScreen extends ConsumerWidget {
               ? BillingScreen(
                   communityId: community.id,
                   scope: community.platformActive == false &&
-                          community.myRole == CommunityRole.creator
+                          community.myRole?.canManageMembers == true
                       ? 'platform'
                       : 'member')
               : community.leaveAt == null

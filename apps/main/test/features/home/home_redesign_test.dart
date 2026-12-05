@@ -21,6 +21,8 @@ import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../community/fake_community_repository.dart';
+import 'package:app_main/features/dues/data/models/dues_models.dart';
+import 'package:app_main/features/dues/domain/entities/dues.dart';
 import '../dues/fake_dues_repository.dart';
 import '../finance/finance_screens_test.dart' show FakeFinance;
 import 'fake_promotion_popup_store.dart';
@@ -96,6 +98,7 @@ Widget homeRedesignApp({
   Future<WalletSummary> Function()? wallet,
   Future<AchievementPage> Function()? points,
   bool dues = false,
+  DuesOverview? duesValue,
 }) {
   final targets = {
     AppRoutes.profile,
@@ -150,7 +153,7 @@ Widget homeRedesignApp({
       appRefresherProvider.overrideWithValue(null),
       financeRepositoryProvider.overrideWithValue(FakeFinance()),
       duesRepositoryProvider.overrideWithValue(FakeDuesRepository(
-          overview: dues ? memberOverview() : notConfigured)),
+          overview: duesValue ?? (dues ? memberOverview() : notConfigured))),
       walletSummaryProvider.overrideWith((ref) =>
           wallet?.call() ??
           Future.value(const WalletSummary(available: 999999999))),
@@ -195,6 +198,30 @@ Future<void> homeRedesignExpand(WidgetTester tester, String key) async {
 }
 
 void main() {
+  testWidgets('anggota masa gratis membuka pembayaran sesuai periode akunnya',
+      (tester) async {
+    final calendar = duesCalendarFromJson({
+      'billing': {
+        'state': 'trial',
+        'active': true,
+        'trial_end': '2026-12-13',
+        'billing_scheme': 'anniversary'
+      }
+    });
+    await tester.pumpWidget(homeRedesignApp(
+        duesValue: DuesOverview(
+            settings: const DuesSettings(configured: false),
+            year: 2026,
+            me: MyDues(calendar: calendar))));
+    await tester.pumpAndSettle();
+    expect(find.text('Masa gratis 7 hari'), findsOneWidget);
+    expect(find.text('Jatuh tempo 13/12/2026'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('home-dues-pay')));
+    await tester.pumpAndSettle();
+    expect(
+        find.text('TARGET ${AppRoutes.communityBilling("1")}'), findsOneWidget);
+  });
+
   setUpAll(() {
     PackageInfo.setMockInitialValues(
       appName: 'CEO',

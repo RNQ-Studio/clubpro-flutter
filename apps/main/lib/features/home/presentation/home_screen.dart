@@ -154,8 +154,16 @@ class HomeScreen extends ConsumerWidget {
                                   tooltip: 'Pengingat pembayaran',
                                   onPressed: () =>
                                       context.push(AppRoutes.billingNotices),
-                                  icon: const Icon(
-                                      Icons.notifications_none_rounded),
+                                  icon: Badge(
+                                      isLabelVisible: (ref
+                                                  .watch(
+                                                      billingNoticeFeedProvider)
+                                                  .value
+                                                  ?.unreadCount ??
+                                              0) >
+                                          0,
+                                      child: const Icon(
+                                          Icons.notifications_none_rounded)),
                                 ),
                               ]))),
                     const SizedBox(height: 10),
@@ -207,9 +215,9 @@ class _ActiveClub extends ConsumerWidget {
     final platform =
         (detail?.platformActive ?? community.platformActive) == false;
     final role = detail?.myRole ?? community.myRole;
-    final founder = role == CommunityRole.creator;
+    final managesSubscription = role?.canManageMembers == true || superAdmin;
     final staff = superAdmin || (role != null && role != CommunityRole.member);
-    final scope = platform && founder ? 'platform' : 'member';
+    final scope = platform && managesSubscription ? 'platform' : 'member';
     void openTab(int tab) => context.push(ClubTab.location(community.id, tab));
 
     return Column(
@@ -241,18 +249,17 @@ class _ActiveClub extends ConsumerWidget {
                 title: Text('Bebas iuran anggota'),
                 subtitle: Text('Aktif selama menjabat.')),
         if (restricted) ...[
-          FinanceMessage(platform && !founder
-              ? 'Komunitas tidak aktif. Pendiri dapat melunasi langganan komunitas.'
+          FinanceMessage(platform && !managesSubscription
+              ? 'Komunitas tidak aktif. Pendiri atau admin dapat melunasi langganan komunitas.'
               : 'Akses tidak aktif. Lunasi seluruh tunggakan untuk mengaktifkan kembali.'),
-          if (!platform || founder)
-            ref.watch(billingOverviewProvider(community.id, scope: scope)).when(
-                data: (bill) => Text(
-                    'Total tunggakan ${formatRupiah(bill.entitlement.arrearsAmount)}'),
-                loading: () => const LinearProgressIndicator(),
-                error: (_, __) => TextButton(
-                    onPressed: () => ref.invalidate(
-                        billingOverviewProvider(community.id, scope: scope)),
-                    child: const Text('Muat ulang total tunggakan'))),
+          ref.watch(billingOverviewProvider(community.id, scope: scope)).when(
+              data: (bill) => Text(
+                  '${platform && !managesSubscription ? "Tunggakan pribadi" : "Total tunggakan"} ${formatRupiah(bill.entitlement.arrearsAmount)}'),
+              loading: () => const LinearProgressIndicator(),
+              error: (_, __) => TextButton(
+                  onPressed: () => ref.invalidate(
+                      billingOverviewProvider(community.id, scope: scope)),
+                  child: const Text('Muat ulang total tunggakan'))),
           FilledButton.icon(
             key: const Key('home-restricted-billing'),
             style: FilledButton.styleFrom(

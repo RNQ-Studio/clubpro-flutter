@@ -302,7 +302,7 @@ class _HomeMenuGroupsState extends State<HomeMenuGroups> {
                       green),
                 link('finance-entry', 'Iuran', Icons.receipt_long_outlined,
                     AppRoutes.communityBilling(active.id), green),
-                if ((detail?.myRole ?? active.myRole) == CommunityRole.creator)
+                if ((detail?.myRole ?? active.myRole)?.canManageMembers == true)
                   link(
                       'home-platform-billing',
                       'Langganan',

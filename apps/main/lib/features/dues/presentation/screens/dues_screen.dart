@@ -118,8 +118,9 @@ class _DuesBody extends StatelessWidget {
               _MySummary(
                 settings: settings,
                 me: me,
-                onPay: () =>
-                    context.push(AppRoutes.communityDuesPay(communityId)),
+                onPay: () => context.push(me.calendar.entitlement == null
+                    ? AppRoutes.communityDuesPay(communityId)
+                    : AppRoutes.communityBilling(communityId)),
               ),
               const SizedBox(height: 20),
               Row(

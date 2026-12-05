@@ -169,7 +169,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                   EntitlementCard(overview: b),
                   if (!b.platformActive && _scope == 'member')
                     FinanceMessage(
-                        'Langganan komunitas tidak aktif. Pendiri perlu melunasi biaya platform agar kegiatan kembali tersedia.'),
+                        'Langganan komunitas tidak aktif. Pendiri atau admin perlu melunasi biaya platform agar kegiatan kembali tersedia.'),
                   if (b.entitlement.active &&
                       b.entitlement.state != 'exempt' &&
                       (_scope == 'platform' || b.settings.memberAmount > 0))
@@ -183,7 +183,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                     for (final n in b.notices) FinanceMessage(n.message),
                   Text(
                       _scope == 'platform'
-                          ? '${formatRupiah(b.settings.platformMonthlyAmount)} per bulan per komunitas, dibayar pendiri kepada platform.'
+                          ? '${formatRupiah(b.settings.platformMonthlyAmount)} per bulan per komunitas, dibayar pendiri atau admin kepada CEO.'
                           : b.entitlement.state == 'exempt'
                               ? 'Peran Anda bebas iuran komunitas. Langganan platform tetap menjadi kewajiban pendiri.'
                               : '${formatRupiah(b.settings.memberAmount)} per ${b.settings.periodMonths} bulan. Uang pendaftaran ${formatRupiah(b.settings.entryFee)} dibayar sekali.',
@@ -409,9 +409,9 @@ class BillingAccessGate extends ConsumerWidget {
                                 .push(AppRoutes.communityBilling(communityId))),
                         if (!b.platformActive)
                           const FinanceMessage(
-                              'Langganan komunitas tidak aktif. Pendiri dapat membuka pembayaran langganan.'),
+                              'Langganan komunitas tidak aktif. Pendiri atau admin dapat membuka pembayaran langganan.'),
                         FinanceEntryCard(communityId: communityId),
-                        if (c.myRole?.apiValue == 'creator')
+                        if (c.myRole?.canManageMembers == true)
                           OutlinedButton(
                               onPressed: () => context.push(
                                   '${AppRoutes.communityBilling(communityId)}?scope=platform'),

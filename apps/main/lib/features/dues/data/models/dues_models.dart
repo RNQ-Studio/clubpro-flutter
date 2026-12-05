@@ -1,5 +1,7 @@
 import 'package:core/core.dart';
 
+import '../../../finance/data/finance_models.dart' show entitlementFromJson;
+
 import '../../../community/domain/entities/community.dart';
 import '../../domain/entities/dues.dart';
 
@@ -51,6 +53,10 @@ DuesCalendar duesCalendarFromJson(Map<String, dynamic> json) => DuesCalendar(
       arrearsCount: json['arrears_count'] as int? ?? 0,
       paidUntil: duesMonthFromApi(json['paid_until']),
       entryFeePaid: json['entry_fee_paid'] as bool? ?? false,
+      entitlement: switch (json['billing']) {
+        final Map<String, dynamic> value => entitlementFromJson(value),
+        _ => null,
+      },
     );
 
 DuesPayment duesPaymentFromJson(Map<String, dynamic> json) {

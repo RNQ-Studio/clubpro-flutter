@@ -1,3 +1,5 @@
+import '../../../finance/domain/finance.dart' show BillingEntitlement;
+
 import '../../../community/domain/entities/community.dart';
 
 /// Status iuran satu bulan untuk satu anggota.
@@ -74,6 +76,7 @@ class DuesCalendar {
     this.arrearsCount = 0,
     this.paidUntil,
     this.entryFeePaid = false,
+    this.entitlement,
   });
 
   final List<DuesMonth> months;
@@ -85,6 +88,7 @@ class DuesCalendar {
   /// Bulan terakhir yang lunas berturut-turut sejak awal tagihan.
   final DateTime? paidUntil;
   final bool entryFeePaid;
+  final BillingEntitlement? entitlement;
 }
 
 class DuesPayment {
