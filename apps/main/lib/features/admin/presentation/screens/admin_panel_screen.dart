@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../admin_community_providers.dart';
+import '../../../finance/presentation/finance_providers.dart';
+import '../../../finance/presentation/treasury_dialog.dart';
 import '../widgets/admin_banner_widgets.dart';
 import '../widgets/admin_gate.dart';
 import '../widgets/admin_widgets.dart';
@@ -61,7 +63,40 @@ class _AdminPanelView extends ConsumerWidget {
               'tiap ${promotionIntervalLabel(bannerSummary.intervalHours)}',
       onTap: () => context.push(AppRoutes.adminBanners),
     );
-    final menus = [users, communities, banners];
+    final bank = ref.watch(centralBankProvider);
+    final menus = [
+      users,
+      communities,
+      _AdminMenuCard(
+          menuKey: const Key('admin-central-receipts'),
+          icon: Icons.fact_check_outlined,
+          color: adminGold,
+          title: 'Verifikasi top up pusat',
+          description:
+              'Periksa bukti transfer dan nominal yang masuk ke rekening CEO',
+          onTap: () => context.push('${AppRoutes.paymentReceipts}?manage=1')),
+      if (bank.value?.canEdit == true)
+        _AdminMenuCard(
+            menuKey: const Key('admin-central-bank'),
+            icon: Icons.account_balance,
+            color: adminGold,
+            title: 'Rekening pusat CEO',
+            description: bank.value!.configured
+                ? '${bank.value!.bankName} · ${bank.value!.holder}'
+                : 'Atur rekening tujuan seluruh top up',
+            onTap: () => showDialog<bool>(
+                context: context,
+                barrierDismissible: false,
+                builder: (_) => TreasuryDialog.bank(bank: bank.value!))),
+      _AdminMenuCard(
+          menuKey: const Key('member-lobby-point-rules'),
+          icon: Icons.emoji_events_outlined,
+          color: adminGold,
+          title: 'Atur poin',
+          description: 'Tentukan poin prestasi untuk semua komunitas',
+          onTap: () => context.push(AppRoutes.achievementRules)),
+      banners
+    ];
 
     return Scaffold(
       appBar: AppBar(
@@ -71,12 +106,13 @@ class _AdminPanelView extends ConsumerWidget {
               tooltip: 'Pencairan sumber platform',
               icon: const Icon(Icons.payments_outlined),
               onPressed: () => context.push('${AppRoutes.payouts}?manage=1')),
-          IconButton(
-              key: const Key('admin-platform-income'),
-              tooltip: 'Pendapatan iuran platform',
-              icon: const Icon(Icons.account_balance_outlined),
-              onPressed: () =>
-                  context.push('${AppRoutes.wallet}?scope=platform'))
+          if (bank.value?.canEdit == true)
+            IconButton(
+                key: const Key('admin-platform-income'),
+                tooltip: 'Pendapatan iuran platform',
+                icon: const Icon(Icons.account_balance_outlined),
+                onPressed: () =>
+                    context.push('${AppRoutes.wallet}?scope=platform'))
         ],
         // Dibuka lewat tautan langsung: tidak ada halaman sebelumnya.
         leading: context.canPop()

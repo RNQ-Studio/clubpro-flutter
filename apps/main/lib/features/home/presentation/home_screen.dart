@@ -14,6 +14,8 @@ import '../../community/presentation/widgets/community_start_view.dart';
 import '../../community/presentation/widgets/community_visuals.dart';
 import '../../dues/presentation/dues_providers.dart';
 import '../../finance/presentation/finance_widgets.dart';
+import '../../dues/presentation/widgets/dues_visuals.dart';
+import '../../../branding/club_logo.dart';
 import 'home_providers.dart';
 import '../../achievements/presentation/achievements_providers.dart';
 import '../../finance/presentation/finance_providers.dart';
@@ -121,57 +123,55 @@ class HomeScreen extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: clubSection,
                 );
-                final wide = constraints.maxWidth >= 980 &&
-                    MediaQuery.textScalerOf(context).scale(1) <= 1.3;
                 return ListView(
                   key: const Key('home-scroll'),
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: EdgeInsets.fromLTRB(side, 12, side, 20),
                   children: [
                     if (user != null)
-                      Row(children: [
-                        Expanded(
-                          child: HomeUserHeader(
-                            user: user,
-                            onTap: () => context.go(AppRoutes.profile),
-                          ),
-                        ),
-                        IconButton.outlined(
-                          key: const Key('home-billing-notices'),
-                          tooltip: 'Pengingat pembayaran',
-                          onPressed: () =>
-                              context.push(AppRoutes.billingNotices),
-                          icon: const Icon(Icons.notifications_none_rounded),
-                        ),
-                      ]),
-                    const SizedBox(height: 14),
-                    if (wide)
-                      Row(
-                        key: const Key('home-desktop-columns'),
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(flex: 7, child: primary),
-                          if (user != null) ...[
-                            const SizedBox(width: 12),
-                            const Expanded(
-                                flex: 5, child: HomeAccountSummary()),
-                          ],
-                        ],
-                      )
-                    else ...[
-                      primary,
-                      if (user != null) ...[
-                        const SizedBox(height: 12),
-                        const HomeAccountSummary(),
-                      ],
+                      DecoratedBox(
+                          decoration: BoxDecoration(
+                              gradient: LinearGradient(colors: [
+                                CommunityColors.gold.withValues(alpha: .12),
+                                CommunityColors.gold.withValues(alpha: .035)
+                              ]),
+                              borderRadius: BorderRadius.circular(18)),
+                          child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 4),
+                              child: Row(children: [
+                                Expanded(
+                                  child: HomeUserHeader(
+                                    user: user,
+                                    onTap: () => context.go(AppRoutes.profile),
+                                  ),
+                                ),
+                                const ExcludeSemantics(
+                                    child: ClubLogo(size: 40, fadeEdges: true)),
+                                const SizedBox(width: 6),
+                                IconButton.outlined(
+                                  key: const Key('home-billing-notices'),
+                                  tooltip: 'Pengingat pembayaran',
+                                  onPressed: () =>
+                                      context.push(AppRoutes.billingNotices),
+                                  icon: const Icon(
+                                      Icons.notifications_none_rounded),
+                                ),
+                              ]))),
+                    const SizedBox(height: 10),
+                    if (user != null && !restricted) ...[
+                      const HomeAccountSummary(),
+                      const SizedBox(height: 12),
                     ],
-                    const SizedBox(height: 16),
-                    HomeMenuGroups(
-                      community: active,
-                      detail: detail,
-                      restricted: restricted,
-                      isSuperAdmin: user?.isSuperAdmin == true,
-                    ),
+                    primary,
+                    const SizedBox(height: 12),
+                    if (!restricted)
+                      HomeMenuGroups(
+                        community: active,
+                        detail: detail,
+                        restricted: restricted,
+                        isSuperAdmin: user?.isSuperAdmin == true,
+                      ),
                     const SizedBox(height: 18),
                     const HomeAppVersion(),
                   ],
@@ -202,11 +202,22 @@ class _ActiveClub extends ConsumerWidget {
         (detail?.entitlementActive ?? community.entitlementActive) == false ||
             (detail?.platformActive ?? community.platformActive) == false;
 
+    final auth = ref.watch(authProvider);
+    final superAdmin = auth is AuthAuthenticated && auth.user.isSuperAdmin;
+    final platform =
+        (detail?.platformActive ?? community.platformActive) == false;
+    final role = detail?.myRole ?? community.myRole;
+    final founder = role == CommunityRole.creator;
+    final staff = superAdmin || (role != null && role != CommunityRole.member);
+    final scope = platform && founder ? 'platform' : 'member';
     void openTab(int tab) => context.push(ClubTab.location(community.id, tab));
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (community.leaveAt != null)
+          const FinanceMessage(
+              'Keluar komunitas sedang menunggu. Buka komunitas ini dalam 3 hari untuk membatalkan.'),
         HomeClubCard(
           community: community,
           onOpen: () => openTab(ClubTab.info),
@@ -220,10 +231,28 @@ class _ActiveClub extends ConsumerWidget {
                   )
               : null,
         ),
-        HomeDuesCard(communityId: community.id),
+        if (!restricted)
+          if (!staff)
+            HomeDuesCard(communityId: community.id)
+          else
+            const ListTile(
+                dense: true,
+                leading: Icon(Icons.verified_outlined),
+                title: Text('Bebas iuran anggota'),
+                subtitle: Text('Aktif selama menjabat.')),
         if (restricted) ...[
-          const FinanceMessage(
-              'Akses dibatasi. Selesaikan pembayaran untuk aktif kembali.'),
+          FinanceMessage(platform && !founder
+              ? 'Komunitas tidak aktif. Pendiri dapat melunasi langganan komunitas.'
+              : 'Akses tidak aktif. Lunasi seluruh tunggakan untuk mengaktifkan kembali.'),
+          if (!platform || founder)
+            ref.watch(billingOverviewProvider(community.id, scope: scope)).when(
+                data: (bill) => Text(
+                    'Total tunggakan ${formatRupiah(bill.entitlement.arrearsAmount)}'),
+                loading: () => const LinearProgressIndicator(),
+                error: (_, __) => TextButton(
+                    onPressed: () => ref.invalidate(
+                        billingOverviewProvider(community.id, scope: scope)),
+                    child: const Text('Muat ulang total tunggakan'))),
           FilledButton.icon(
             key: const Key('home-restricted-billing'),
             style: FilledButton.styleFrom(
@@ -231,15 +260,10 @@ class _ActiveClub extends ConsumerWidget {
               foregroundColor: Colors.white,
             ),
             onPressed: () => context.push(
-                '${AppRoutes.communityBilling(community.id)}${(detail?.myRole ?? community.myRole) == CommunityRole.creator ? '?scope=platform' : ''}'),
+                '${AppRoutes.communityBilling(community.id)}${scope == 'platform' ? '?scope=platform' : ''}'),
             icon: const Icon(Icons.receipt_long_outlined),
             label: const Text('Pembayaran'),
           ),
-          OutlinedButton(
-              key: const Key('home-restricted-card'),
-              onPressed: () =>
-                  context.push(AppRoutes.communityCard(community.id)),
-              child: const Text('Status KTA')),
         ],
       ],
     );

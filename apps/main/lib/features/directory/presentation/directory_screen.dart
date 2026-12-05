@@ -1,3 +1,4 @@
+import '../../../branding/club_logo.dart';
 import '../../marketplace/presentation/marketplace_widgets.dart';
 import '../../home/presentation/widgets/lobby_links.dart';
 import 'package:core/core.dart';
@@ -74,8 +75,22 @@ class _DirectoryScreenState extends ConsumerState<DirectoryScreen> {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
               children: [
                 if (widget.communityId == null) ...[
-                  Text('Temukan komunitas Anda',
-                      style: Theme.of(context).textTheme.headlineSmall),
+                  Container(
+                      padding: const EdgeInsets.symmetric(
+                          vertical: 12, horizontal: 16),
+                      decoration: BoxDecoration(
+                          color: const Color(0xFF30291E),
+                          borderRadius: BorderRadius.circular(18)),
+                      child: Row(children: [
+                        const ClubLogo(size: 50, fadeEdges: true),
+                        const SizedBox(width: 12),
+                        Expanded(
+                            child: Text('Temukan komunitas Anda',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .headlineSmall
+                                    ?.copyWith(color: Colors.white)))
+                      ])),
                   const SizedBox(height: 8),
                   Wrap(spacing: 8, runSpacing: 8, children: [
                     OutlinedButton.icon(

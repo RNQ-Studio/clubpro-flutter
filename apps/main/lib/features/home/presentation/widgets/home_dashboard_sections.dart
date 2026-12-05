@@ -293,6 +293,13 @@ class _HomeMenuGroupsState extends State<HomeMenuGroups> {
                       : '${AppRoutes.topup}?community=${active.id}',
                   green),
               if (active != null) ...[
+                if ((detail?.myRole ?? active.myRole) == CommunityRole.creator)
+                  link(
+                      'home-community-treasury',
+                      'Saldo komunitas',
+                      Icons.account_balance_outlined,
+                      '${AppRoutes.wallet}?scope=community&community=${active.id}',
+                      green),
                 link('finance-entry', 'Iuran', Icons.receipt_long_outlined,
                     AppRoutes.communityBilling(active.id), green),
                 if ((detail?.myRole ?? active.myRole) == CommunityRole.creator)
@@ -366,18 +373,7 @@ class _HomeMenuGroupsState extends State<HomeMenuGroups> {
                 manager.pendingMembersCount + manager.pendingDuesPaymentsCount),
       if (widget.isSuperAdmin)
         _MenuCategory('admin', 'Pusat', Icons.verified_user_rounded,
-            const Color(0xFF5963AA), [
-          HomeActionGrid(children: [
-            link(
-                'home-admin-panel',
-                'Admin panel',
-                Icons.admin_panel_settings_outlined,
-                AppRoutes.adminPanel,
-                const Color(0xFF5963AA)),
-            link('member-lobby-point-rules', 'Atur poin', Icons.tune_rounded,
-                AppRoutes.achievementRules, const Color(0xFF5963AA)),
-          ]),
-        ]),
+            const Color(0xFF5963AA), const []),
     ];
     final selected = groups.where((g) => g.id == _open).firstOrNull;
     return HomeSurface(
@@ -400,8 +396,10 @@ class _HomeMenuGroupsState extends State<HomeMenuGroups> {
                         : Key('home-menu-${group.id}'),
                     group: group,
                     selected: selected == group,
-                    onTap: () => setState(
-                        () => _open = selected == group ? null : group.id),
+                    onTap: group.id == 'admin'
+                        ? () => context.push(AppRoutes.adminPanel)
+                        : () => setState(
+                            () => _open = selected == group ? null : group.id),
                   )),
           ]);
         }),
@@ -502,11 +500,13 @@ class _CategoryTile extends StatelessWidget {
                 ),
                 const Spacer(),
                 Icon(
-                    group.attention
-                        ? Icons.error_outline_rounded
-                        : selected
-                            ? Icons.expand_less_rounded
-                            : Icons.expand_more_rounded,
+                    group.id == 'admin'
+                        ? Icons.chevron_right_rounded
+                        : group.attention
+                            ? Icons.error_outline_rounded
+                            : selected
+                                ? Icons.expand_less_rounded
+                                : Icons.expand_more_rounded,
                     color: group.attention
                         ? theme.colorScheme.error
                         : theme.colorScheme.onSurfaceVariant,

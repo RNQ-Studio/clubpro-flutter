@@ -1,3 +1,4 @@
+import 'package:app_main/features/home/presentation/widgets/home_dashboard_sections.dart';
 import 'dart:async';
 
 import 'package:app_main/features/community/domain/entities/community.dart';
@@ -321,7 +322,9 @@ void main() {
     final card = tester.getRect(find.byType(HomeClubCard));
     final menu =
         tester.getTopLeft(find.byKey(const Key('home-menu-community'))).dy;
-    expect(header.bottom, lessThanOrEqualTo(card.top));
+    final summary = tester.getRect(find.byType(HomeAccountSummary));
+    expect(header.bottom, lessThanOrEqualTo(summary.top));
+    expect(summary.bottom, lessThanOrEqualTo(card.top));
     expect(card.bottom, lessThanOrEqualTo(menu));
     expect(find.byKey(const Key('home-banner-slider')), findsNothing);
 
@@ -1540,12 +1543,9 @@ void main() {
     await tester.pump();
 
     expect(find.byKey(const Key('home-admin-panel')), findsNothing);
-    await _openGroup(tester, 'home-menu-admin');
-    final card = find.byKey(const Key('home-admin-panel'));
     await _scrollToEnd(tester);
+    final card = find.byKey(const Key('home-menu-admin'));
     expect(card, findsOneWidget);
-    expect(find.text('Admin panel'), findsOneWidget);
-
     await tester.tap(card);
     await tester.pumpAndSettle();
 

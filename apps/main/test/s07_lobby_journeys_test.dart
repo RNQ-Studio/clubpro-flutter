@@ -341,23 +341,14 @@ void main() {
         cards: cards));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('home-restricted-billing')), findsOneWidget);
-    expect(find.byKey(const Key('home-restricted-card')), findsOneWidget);
+    expect(find.byKey(const Key('home-restricted-card')), findsNothing);
+    expect(find.byKey(const Key('home-menu-finance')), findsNothing);
     expect(find.byKey(const Key('home-menu-community')), findsNothing);
     expect(find.byKey(const Key('home-menu-activity')), findsNothing);
     expect(find.byKey(const Key('community-record-achievement')), findsNothing);
-    await tapLobbyLink(t, 'finance-entry');
+    await tapLobbyLink(t, 'home-restricted-billing');
     expect(find.byType(BillingScreen), findsOneWidget);
     expect(find.textContaining('150.000'), findsWidgets);
-    appRouter.pop();
-    await t.pumpAndSettle();
-    await tapLobbyLink(t, 'home-restricted-card');
-    expect(find.byType(MemberCardScreen), findsOneWidget);
-    expect(find.text('S07-KTA-001'), findsOneWidget);
-    final container =
-        ProviderScope.containerOf(t.element(find.byType(MaterialApp)));
-    expect(container.read(memberCardProvider('2')).requireValue.validity.status,
-        MemberCardStatus.expired);
-    expect(cards.calls, contains('2'));
     expect(t.takeException(), null);
     await t.pumpWidget(const SizedBox.shrink());
   });

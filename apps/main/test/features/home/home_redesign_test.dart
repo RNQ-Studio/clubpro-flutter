@@ -22,6 +22,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import '../community/fake_community_repository.dart';
 import '../dues/fake_dues_repository.dart';
+import '../finance/finance_screens_test.dart' show FakeFinance;
 import 'fake_promotion_popup_store.dart';
 
 class _RedesignAuth extends AuthNotifier {
@@ -46,6 +47,7 @@ FakeCommunityRepository homeRedesignRepository({
   CommunityRole role = CommunityRole.member,
   CommunityRole? summaryRole,
   bool restricted = false,
+  bool platformActive = true,
   bool joined = true,
   bool? canManage,
 }) =>
@@ -71,7 +73,7 @@ FakeCommunityRepository homeRedesignRepository({
         canManage: canManage ?? role.canManage,
         membersCount: 124,
         entitlementActive: !restricted,
-        platformActive: true,
+        platformActive: platformActive,
         pendingMembersCount: 4,
         upcomingActivitiesCount: 1,
         duesConfigured: true,
@@ -146,6 +148,7 @@ Widget homeRedesignApp({
           .overrideWith((ref) async => const HomePromotions()),
       promotionPopupStoreProvider.overrideWithValue(FakePromotionPopupStore()),
       appRefresherProvider.overrideWithValue(null),
+      financeRepositoryProvider.overrideWithValue(FakeFinance()),
       duesRepositoryProvider.overrideWithValue(FakeDuesRepository(
           overview: dues ? memberOverview() : notConfigured)),
       walletSummaryProvider.overrideWith((ref) =>
@@ -394,8 +397,7 @@ void main() {
   }
 
   for (final (entry, destination) in [
-    ('home-admin-panel', AppRoutes.adminPanel),
-    ('member-lobby-point-rules', AppRoutes.achievementRules),
+    ('home-menu-admin', AppRoutes.adminPanel),
   ]) {
     testWidgets('super admin can reach $entry', (tester) async {
       await tester.pumpWidget(homeRedesignApp(
@@ -405,8 +407,7 @@ void main() {
               email: 'admin@anaklangit.manahpro.web.id',
               roles: [User.superAdminRole])));
       await tester.pumpAndSettle();
-      expect(find.byKey(Key(entry)), findsNothing);
-      await homeRedesignExpand(tester, 'home-menu-admin');
+      expect(find.byKey(const Key('member-lobby-point-rules')), findsNothing);
       await homeRedesignScrollTo(tester, entry);
       await tester.tap(find.byKey(Key(entry)));
       await tester.pumpAndSettle();
@@ -425,9 +426,8 @@ void main() {
     expect(find.byKey(const Key('home-menu-community')), findsNothing);
     expect(find.byKey(const Key('home-menu-activity')), findsNothing);
     expect(find.byKey(const Key('community-record-achievement')), findsNothing);
-    await homeRedesignExpand(tester, 'home-menu-finance');
-    await homeRedesignScrollTo(tester, 'finance-entry');
-    await tester.tap(find.byKey(const Key('finance-entry')));
+    await homeRedesignScrollTo(tester, 'home-restricted-billing');
+    await tester.tap(find.byKey(const Key('home-restricted-billing')));
     await tester.pumpAndSettle();
     expect(
         find.text('TARGET ${AppRoutes.communityBilling('1')}'), findsOneWidget);
@@ -437,7 +437,9 @@ void main() {
       (tester) async {
     await tester.pumpWidget(homeRedesignApp(
         communities: homeRedesignRepository(
-            role: CommunityRole.creator, restricted: true)));
+            role: CommunityRole.creator,
+            restricted: true,
+            platformActive: false)));
     await tester.pumpAndSettle();
     await homeRedesignScrollTo(tester, 'home-restricted-billing');
     await tester.tap(find.byKey(const Key('home-restricted-billing')));

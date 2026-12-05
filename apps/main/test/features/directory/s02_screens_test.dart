@@ -331,11 +331,11 @@ void main() {
     await t.pumpAndSettle();
     await t.enterText(
         find.byType(TextFormField).first, 'wali@anaklangit.manahpro.web.id');
-    await t.tap(find.text('Kirim kode'));
+    await t.tap(find.text('Kirim PIN baru'));
     await t.pumpAndSettle();
     expect(pin.recovers, 1);
-    expect(find.text('Kode dari email'), findsOneWidget);
-    expect(find.textContaining('Jika akun memenuhi syarat'), findsOneWidget);
+    expect(find.text('PIN baru dari email'), findsOneWidget);
+    expect(find.textContaining('Periksa email akun Anda'), findsOneWidget);
   });
   testWidgets(
       'manual create then invite preserves stable membership and validates DOB',
@@ -461,24 +461,20 @@ void main() {
               path: '/login/recovery',
               builder: (_, __) => const PinScreen(mode: PinMode.recovery)),
           GoRoute(
-              path: '/login/pin',
-              builder: (_, s) => Text(
-                  'PIN:${decodeLoginReturn(s.uri.queryParameters['from'])}'))
+              path: '/communities/7', builder: (_, s) => Text('KOMUNITAS 7'))
         ]);
     await t.pumpWidget(app(const SizedBox(),
         pin: pin, auth: const AuthUnauthenticated(), router: router));
     await t.pumpAndSettle();
     await t.enterText(
         find.byType(TextFormField).first, 'wali@anaklangit.manahpro.web.id');
-    await t.tap(find.text('Kirim kode'));
+    await t.tap(find.text('Kirim PIN baru'));
     await t.pumpAndSettle();
     await t.enterText(find.byType(TextFormField).at(1), '654321');
-    await t.enterText(find.byType(TextFormField).at(2), '123456');
-    await t.enterText(find.byType(TextFormField).at(3), '123456');
-    await t.tap(find.text('Perbarui PIN'));
+    await t.tap(find.text('Masuk dengan PIN baru'));
     await t.pumpAndSettle();
-    expect(pin.resets, 1);
-    expect(find.text('PIN:/communities/7'), findsOneWidget);
+    expect(pin.logins, 1);
+    expect(find.text('KOMUNITAS 7'), findsOneWidget);
   });
   testWidgets('guardian can revoke own grant after direct deep-link reload',
       (t) async {
@@ -621,7 +617,7 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Coba Muat Pilihan Lagi'), findsOneWidget);
     expect(find.text('Pulihkan melalui akun'), findsOneWidget);
-    expect(find.text('Kirim kode'), findsNothing);
+    expect(find.text('Kirim PIN baru'), findsNothing);
     pin.optionsPending = null;
     pin.emailAvailable = false;
     await t.tap(find.text('Coba Muat Pilihan Lagi'));
@@ -629,7 +625,7 @@ void main() {
     expect(
         find.textContaining('Pemulihan email belum tersedia.'), findsOneWidget);
     expect(find.byType(TextFormField), findsNothing);
-    expect(find.text('Kirim kode'), findsNothing);
+    expect(find.text('Kirim PIN baru'), findsNothing);
     expect(pin.recovers, 0);
     expect(t.takeException(), null);
   });
