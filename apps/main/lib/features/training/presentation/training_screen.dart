@@ -298,7 +298,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
       ];
   List<Widget> _sessions(TrainingOverview o) => [
         const FinanceMessage(
-            'Check-in sendiri hanya permintaan hadir. Pelatih, pengurus, admin atau pengelola berwenang mengonfirmasi saat sesi berlangsung. Konfirmasi mengurangi satu jatah dan membagi cadangan, tanpa debit saldo lagi.'),
+            'Konfirmasi kehadiran Anda saat sesi berlangsung. Satu jatah paket digunakan dan dana sesi langsung dibagikan sesuai pengaturan komunitas.'),
         if (o.canConfirm)
           OutlinedButton.icon(
               key: const Key('training-new-session'),
@@ -345,7 +345,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
                         (key) => ref
                             .read(trainingRepositoryProvider)
                             .checkIn(widget.communityId, s.id, key),
-                        'Check-in tercatat, menunggu konfirmasi petugas. Jatah dan dana belum berubah.'),
+                        'Check-in tercatat. Konfirmasi kehadiran untuk membagikan dana sesi.'),
                 child: Text(own?.statusLabel ?? 'Check-in saya')),
             if (s.canConfirm)
               FilledButton(
@@ -365,7 +365,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
                 contentPadding: EdgeInsets.zero,
                 title: Text(a.memberName),
                 subtitle: Text(a.statusLabel),
-                trailing: s.canConfirm
+                trailing: s.canConfirm || a.memberId == o.selfMemberId
                     ? TextButton(
                         onPressed:
                             _busy || !s.isOpen || !locationActive || !o.active

@@ -138,7 +138,9 @@ void main() {
     await tapVisible(t, find.text('Latihan').first);
     await tapVisible(t, find.byKey(const Key('training-checkin-1')));
     expect(repo.calls, ['checkin']);
-    expect(find.textContaining('Jatah dan dana belum berubah'), findsOneWidget);
+    expect(
+        find.textContaining('Konfirmasi kehadiran untuk membagikan dana sesi'),
+        findsOneWidget);
     await tapVisible(t, find.byKey(const Key('training-confirm-1')));
     await tapVisible(t, find.byKey(const Key('training-confirm-member')));
     await tapVisible(t, find.text('Atlet Fixture').last);
