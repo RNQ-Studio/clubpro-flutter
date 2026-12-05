@@ -66,6 +66,9 @@ MarketOrder marketOrderFromJson(Map<String, dynamic> j) {
     throw const FinanceDataException();
   }
   return MarketOrder(
+      shippingAddress: textOf(snap['shipping_address']),
+      contact: textOf(snap['contact']),
+      buyerNote: textOf(snap['buyer_note']),
       id: textOf(j['id']),
       productId: textOf(j['product_id']),
       name: textOf(p['name']),

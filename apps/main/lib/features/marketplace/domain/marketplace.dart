@@ -68,7 +68,11 @@ class MarketOrder {
       required this.createdAt,
       this.photoUrl,
       this.key,
+      this.shippingAddress = '',
+      this.contact = '',
+      this.buyerNote = '',
       this.status = 'succeeded'});
+  final String shippingAddress, contact, buyerNote;
   final String id,
       productId,
       name,

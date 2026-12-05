@@ -139,6 +139,12 @@ class MarketOrderBody extends StatelessWidget {
         Text(order.name, style: Theme.of(context).textTheme.titleLarge),
         Text(order.description),
         Text('Penjual: ${order.sellerName}'),
+        if (order.shippingAddress.isNotEmpty)
+          SelectableText('Alamat kirim: ${order.shippingAddress}'),
+        if (order.contact.isNotEmpty)
+          SelectableText('Kontak: ${order.contact}'),
+        if (order.buyerNote.isNotEmpty)
+          Text('Pesan pembeli: ${order.buyerNote}'),
         Text('Pembeli: ${order.buyerName}'),
         Text('Komunitas asal: ${order.communityName}'),
         Text('${order.quantity} × ${formatRupiah(order.unitPrice)}'),

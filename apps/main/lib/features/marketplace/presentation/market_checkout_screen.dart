@@ -24,6 +24,9 @@ class _MarketCheckoutScreenState extends ConsumerState<MarketCheckoutScreen> {
   final _form = GlobalKey<FormState>();
   final _quantity = TextEditingController(text: '1'),
       _pin = TextEditingController();
+  final _address = TextEditingController(),
+      _contact = TextEditingController(),
+      _note = TextEditingController();
   MarketQuote? _quote;
   MarketOrder? _order;
   String? _error;
@@ -47,6 +50,9 @@ class _MarketCheckoutScreenState extends ConsumerState<MarketCheckoutScreen> {
 
   @override
   void dispose() {
+    _address.dispose();
+    _contact.dispose();
+    _note.dispose();
     _quantity.dispose();
     _pin.dispose();
     super.dispose();
@@ -70,6 +76,9 @@ class _MarketCheckoutScreenState extends ConsumerState<MarketCheckoutScreen> {
         if (j['product_id'] == widget.id && j['idempotency_key'] is String) {
           _storageReady = true;
           _pending = j;
+          _address.text = j['shipping_address'] as String? ?? '';
+          _contact.text = j['contact'] as String? ?? '';
+          _note.text = j['buyer_note'] as String? ?? '';
           _unknown = true;
           _confirmed = true;
           _quantity.text = '${j['quantity']}';
@@ -154,6 +163,10 @@ class _MarketCheckoutScreenState extends ConsumerState<MarketCheckoutScreen> {
         _pending = {
           'product_id': widget.id,
           'quantity': q.quantity,
+          if (_address.text.trim().isNotEmpty)
+            'shipping_address': _address.text.trim(),
+          if (_contact.text.trim().isNotEmpty) 'contact': _contact.text.trim(),
+          if (_note.text.trim().isNotEmpty) 'buyer_note': _note.text.trim(),
           'expected_version': q.version,
           'expected_unit_price': q.unitPrice,
           'idempotency_key': financeRequestId(),
@@ -300,6 +313,20 @@ class _MarketCheckoutScreenState extends ConsumerState<MarketCheckoutScreen> {
                               ],
                               const FinanceMessage(
                                   'Pembelian sah yang berhasil bersifat final tanpa refund. Kegagalan sebelum final tidak mendebit saldo. Tidak ada komisi platform.'),
+                              for (final (controller, label, limit) in [
+                                (_address, 'Alamat kirim', 1000),
+                                (_contact, 'Kontak penerima', 100),
+                                (_note, 'Pesan untuk penjual', 500)
+                              ])
+                                TextFormField(
+                                    controller: controller,
+                                    enabled: !_busy && pending == null,
+                                    maxLength: limit,
+                                    maxLines: controller == _contact ? 1 : 2,
+                                    decoration: InputDecoration(
+                                        labelText: '$label (opsional)'),
+                                    onChanged: (_) =>
+                                        setState(() => _confirmed = false)),
                               TextButton.icon(
                                   onPressed: _busy
                                       ? null
