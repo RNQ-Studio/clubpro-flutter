@@ -8,6 +8,7 @@ class User {
     required this.name,
     required this.email,
     this.pinEnabled = false,
+    this.pinInitialAvailable = false,
     this.pinGoogleReauthenticated = false,
     this.birthDate,
     this.phone,
@@ -21,6 +22,7 @@ class User {
   }) : _completion = completion;
 
   final bool pinEnabled;
+  final bool pinInitialAvailable;
   final bool pinGoogleReauthenticated;
   final String? birthDate;
   final String id;

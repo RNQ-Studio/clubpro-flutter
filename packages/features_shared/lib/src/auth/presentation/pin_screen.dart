@@ -30,6 +30,10 @@ class _PinScreenState extends ConsumerState<PinScreen> {
   bool get _recovery => widget.mode == PinMode.recovery;
   bool get _manage => widget.mode == PinMode.manage;
   List<String> _methods(AuthState auth) => [
+        if (auth is AuthAuthenticated &&
+            auth.user.pinInitialAvailable &&
+            !auth.user.pinEnabled)
+          'initial',
         if (auth is AuthAuthenticated && auth.user.pinGoogleReauthenticated)
           'google',
         if (auth is AuthAuthenticated && auth.user.pinEnabled) 'pin',
@@ -78,16 +82,8 @@ class _PinScreenState extends ConsumerState<PinScreen> {
           setState(() {
             _sent = true;
             _message =
-                'Jika akun memenuhi syarat, kode telah dikirim ke email terverifikasi. Kode berlaku 10 menit.';
+                'Periksa email akun Anda. Masukkan PIN baru dalam 10 menit untuk mengaktifkannya.';
           });
-        }
-      } else if (_recovery) {
-        await repo.reset(_identifier.text.trim(), _code.text.trim(), _pin.text);
-        await ref.read(authProvider.notifier).sessionExpired();
-        if (mounted) {
-          context.go(authMethodLocation(context, '/login/pin'));
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-              content: Text('PIN diperbarui. Silakan masuk kembali.')));
         }
       } else if (_manage) {
         final method = _method(auth);
@@ -108,13 +104,14 @@ class _PinScreenState extends ConsumerState<PinScreen> {
           setState(() => _message = 'PIN berhasil disimpan.');
         }
       } else {
-        final user = await repo.login(_identifier.text.trim(), _pin.text);
+        final user = await repo.login(
+            _identifier.text.trim(), _recovery ? _code.text : _pin.text);
         ref.read(authProvider.notifier).acceptAuthenticatedUser(user);
         if (mounted) {
           if (widget.onLoggedIn != null) {
             widget.onLoggedIn!();
           } else {
-            context.go('/');
+            context.go(_returnDestination() ?? '/');
           }
         }
       }
@@ -176,8 +173,9 @@ class _PinScreenState extends ConsumerState<PinScreen> {
                                       .textTheme
                                       .headlineSmall),
                               const SizedBox(height: 12),
-                              const Text(
-                                  'PIN 6 angka digunakan bersama email atau nomor telepon terverifikasi. Semua peran memakai alur yang sama.'),
+                              Text(_manage
+                                  ? 'Gunakan 6 angka untuk masuk dan bertransaksi.'
+                                  : 'Gunakan email atau nomor telepon terverifikasi.'),
                               const SizedBox(height: 20),
                               if (!_manage &&
                                   (!_recovery || emailRecoveryAvailable)) ...[
@@ -219,31 +217,35 @@ class _PinScreenState extends ConsumerState<PinScreen> {
                                 const Divider(height: 28),
                               ],
                               if (_manage) ...[
-                                DropdownButtonFormField<String>(
-                                    key: ValueKey(
-                                        'pin-verification-$verification'),
-                                    initialValue: verification,
-                                    decoration: const InputDecoration(
-                                        labelText: 'Verifikasi akun'),
-                                    items: [
-                                      for (final method in _methods(auth))
-                                        DropdownMenuItem(
-                                            value: method,
-                                            child: Text(switch (method) {
-                                              'google' =>
-                                                'Google baru diverifikasi',
-                                              'pin' => 'PIN saat ini',
-                                              _ => 'Password akun'
-                                            }))
-                                    ],
-                                    onChanged: _busy
-                                        ? null
-                                        : (v) => setState(() {
-                                              _verification = v;
-                                              _current.clear();
-                                            })),
+                                if (enabled && verification != 'initial')
+                                  DropdownButtonFormField<String>(
+                                      key: ValueKey(
+                                          'pin-verification-$verification'),
+                                      initialValue: verification,
+                                      decoration: const InputDecoration(
+                                          labelText: 'Verifikasi akun'),
+                                      items: [
+                                        for (final method in _methods(auth))
+                                          DropdownMenuItem(
+                                              value: method,
+                                              child: Text(switch (method) {
+                                                'initial' =>
+                                                  'Akun Google terverifikasi',
+                                                'google' =>
+                                                  'Google baru diverifikasi',
+                                                'pin' => 'PIN saat ini',
+                                                _ => 'Password akun'
+                                              }))
+                                      ],
+                                      onChanged: _busy
+                                          ? null
+                                          : (v) => setState(() {
+                                                _verification = v;
+                                                _current.clear();
+                                              })),
                                 const SizedBox(height: 16),
-                                if (verification != 'google')
+                                if (verification != 'google' &&
+                                    verification != 'initial')
                                   TextFormField(
                                       controller: _current,
                                       obscureText: true,
@@ -254,31 +256,24 @@ class _PinScreenState extends ConsumerState<PinScreen> {
                                       validator: (v) => (v?.isEmpty ?? true)
                                           ? 'Isi verifikasi akun.'
                                           : null)
-                                else
-                                  const Text(
-                                      'Verifikasi Google baru terdeteksi. Simpan PIN sekarang; jika verifikasi kedaluwarsa, masuk ulang.'),
+                                else if (enabled)
+                                  const Text('Akun Google telah diverifikasi.'),
                                 const SizedBox(height: 12),
-                                TextButton(
-                                    onPressed: _busy ? null : _reauthenticate,
-                                    child: const Text(
-                                        'Verifikasi ulang melalui Google / password')),
+                                if (verification != 'initial' &&
+                                    verification != 'google')
+                                  TextButton(
+                                      onPressed: _busy ? null : _reauthenticate,
+                                      child: const Text(
+                                          'Verifikasi ulang melalui Google / password')),
                                 const SizedBox(height: 16),
                               ],
                               if (_recovery &&
                                   _sent &&
                                   emailRecoveryAvailable) ...[
-                                TextFormField(
-                                    controller: _code,
-                                    keyboardType: TextInputType.number,
-                                    decoration: const InputDecoration(
-                                        labelText: 'Kode dari email'),
-                                    validator: (v) => (v?.isEmpty ?? true)
-                                        ? 'Isi kode verifikasi.'
-                                        : null),
+                                _pinField(_code, 'PIN baru dari email'),
                                 const SizedBox(height: 16)
                               ],
-                              if (!_recovery ||
-                                  (_sent && emailRecoveryAvailable)) ...[
+                              if (!_recovery) ...[
                                 _pinField(_pin,
                                     _manage || _recovery ? 'PIN baru' : 'PIN'),
                                 const SizedBox(height: 16),
@@ -306,11 +301,11 @@ class _PinScreenState extends ConsumerState<PinScreen> {
                                             child: CircularProgressIndicator(
                                                 strokeWidth: 2))
                                         : Text(_recovery && !_sent
-                                            ? 'Kirim kode'
+                                            ? 'Kirim PIN baru'
                                             : _manage
                                                 ? 'Simpan PIN'
                                                 : _recovery
-                                                    ? 'Perbarui PIN'
+                                                    ? 'Masuk dengan PIN baru'
                                                     : 'Masuk')),
                               if (!_recovery)
                                 TextButton(
