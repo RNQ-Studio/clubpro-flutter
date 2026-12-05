@@ -270,7 +270,7 @@ class _PayoutDetailScreenState extends ConsumerState<PayoutDetailScreen> {
                                                 CrossAxisAlignment.stretch,
                                             children: [
                                               Text(
-                                                  '${formatRupiah(f.amount)} · ${f.status == 'verified' ? 'Terverifikasi' : f.status == 'rejected' ? 'Ditolak: dipastikan belum terkirim' : 'Menunggu verifikasi'}',
+                                                  '${formatRupiah(f.netAmount)}${f.bankFee > 0 ? ' + biaya ${formatRupiah(f.bankFee)}' : ''} · ${f.status == 'verified' ? 'Terverifikasi' : f.status == 'rejected' ? 'Ditolak: dipastikan belum terkirim' : 'Menunggu verifikasi'}',
                                                   style: Theme.of(context)
                                                       .textTheme
                                                       .titleMedium),
@@ -292,7 +292,10 @@ class _PayoutDetailScreenState extends ConsumerState<PayoutDetailScreen> {
                                                                 p, part, f),
                                                         child: const Text(
                                                             'Lihat bukti privat')),
-                                                    if (part.canManage)
+                                                    if (part.canManage ||
+                                                        (part.canShareVerified &&
+                                                            f.status ==
+                                                                'verified'))
                                                       OutlinedButton.icon(
                                                           onPressed: _sharing
                                                               ? null
@@ -454,7 +457,7 @@ class _PayoutActionDialogState extends ConsumerState<PayoutActionDialog> {
                               if (verify) ...[
                                 const SizedBox(height: 12),
                                 Text(
-                                    'Nominal aktual ${formatRupiah(widget.fragment!.amount)}'),
+                                    'Diterima anggota ${formatRupiah(widget.fragment!.netAmount)} · Biaya bank ${formatRupiah(widget.fragment!.bankFee)}'),
                                 Text('Referensi ${widget.fragment!.reference}'),
                                 Text(
                                     'Sisa ditahan ${formatRupiah(widget.part.remaining)}'),
@@ -509,6 +512,7 @@ class PayoutProofScreen extends ConsumerStatefulWidget {
 
 class _PayoutProofScreenState extends ConsumerState<PayoutProofScreen> {
   final _form = GlobalKey<FormState>();
+  final _fee = TextEditingController(text: '0');
   final _amount = TextEditingController(),
       _reference = TextEditingController(),
       _note = TextEditingController();
@@ -527,7 +531,8 @@ class _PayoutProofScreenState extends ConsumerState<PayoutProofScreen> {
     super.initState();
     final f = widget.fragment;
     if (f != null) {
-      _amount.text = '${f.amount}';
+      _amount.text = '${f.netAmount}';
+      _fee.text = '${f.bankFee}';
       _reference.text = f.reference;
       _note.text = f.note;
     }
@@ -535,6 +540,7 @@ class _PayoutProofScreenState extends ConsumerState<PayoutProofScreen> {
 
   @override
   void dispose() {
+    _fee.dispose();
     _amount.dispose();
     _reference.dispose();
     _note.dispose();
@@ -579,6 +585,8 @@ class _PayoutProofScreenState extends ConsumerState<PayoutProofScreen> {
       final fields = <String, Object?>{
         'expected_version': widget.part.version,
         'amount': int.parse(_amount.text),
+        if ((int.tryParse(_fee.text) ?? 0) > 0)
+          'bank_fee': int.parse(_fee.text),
         'bank_reference': _reference.text.trim(),
         'account_number': widget.payout.destination.accountNumber,
         'account_name': widget.payout.destination.accountName,
@@ -639,9 +647,15 @@ class _PayoutProofScreenState extends ConsumerState<PayoutProofScreen> {
             const FinanceMessage(
                 'Transfer bank dilakukan di luar aplikasi. Input nominal dari pemeriksaan Anda, bukan hasil pembacaan gambar otomatis. Menyimpan bukti belum memfinalkan uang; verifikasi menjadi langkah terpisah.'),
             RupiahField(
+                key: const Key('proof-bank-fee'),
+                controller: _fee,
+                label: 'Biaya bank (0 jika gratis)',
+                zero: true,
+                enabled: !_sending && !_locked),
+            RupiahField(
                 key: const Key('proof-amount'),
                 controller: _amount,
-                label: 'Nominal yang benar-benar ditransfer',
+                label: 'Nominal bersih yang diterima anggota',
                 enabled: !_sending && !_locked),
             const SizedBox(height: 16),
             TextFormField(

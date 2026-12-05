@@ -29,6 +29,7 @@ MemberTransfer memberTransferFromJson(Map<String, dynamic> j) {
       sender: textOf(financeMap(j['sender'])['name']),
       recipient: textOf(financeMap(j['recipient'])['name']),
       createdAt: textOf(j['created_at']),
+      note: textOf(j['note']),
       direction: textOf(j['direction']));
 }
 
@@ -93,6 +94,7 @@ PayoutPart payoutPartFromJson(Map<String, dynamic> j) {
       released: released,
       status: textOf(j['status']),
       version: money(j['version']),
+      canShareVerified: j['can_share_verified'] == true,
       canManage: j['can_manage'] == true,
       sourceAccount: j['source_account'] is Map
           ? bankAccountFromJson(financeMap(j['source_account']))
@@ -104,6 +106,7 @@ PayoutPart payoutPartFromJson(Map<String, dynamic> j) {
           PayoutFragment(
               id: textOf(f['id']),
               amount: requiredMoney(f['amount']),
+              bankFee: money(f['bank_fee']),
               reference: textOf(f['bank_reference']),
               note: textOf(f['note']),
               status: textOf(f['status']),

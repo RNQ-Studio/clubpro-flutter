@@ -203,6 +203,8 @@ class _TransferHistoryScreenState extends ConsumerState<TransferHistoryScreen> {
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 Text('Dari ${t.sender} kepada ${t.recipient}'),
+                                if (t.note.isNotEmpty)
+                                  Text('Berita transfer: ${t.note}'),
                                 Text('Berhasil · ${financeDate(t.createdAt)}'),
                                 SelectableText('Referensi: ${t.reference}')
                               ])),

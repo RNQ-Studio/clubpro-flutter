@@ -35,9 +35,9 @@ class _PayoutRequestScreenState extends ConsumerState<PayoutRequestScreen> {
   Future<void> _send() async {
     if (_sending || !(_form.currentState?.validate() ?? false)) return;
     final bank = ref.read(primaryBankAccountProvider).value;
-    if (bank == null || _community == null || !_ack) {
-      setState(() =>
-          _error = 'Lengkapi rekening, komunitas, dan konfirmasi tujuan.');
+    if (bank == null || !_ack) {
+      setState(
+          () => _error = 'Lengkapi rekening dan konfirmasi tujuan pencairan.');
       return;
     }
     setState(() {
@@ -48,7 +48,7 @@ class _PayoutRequestScreenState extends ConsumerState<PayoutRequestScreen> {
     });
     try {
       final p = await ref.read(moneyMovementRepositoryProvider).requestPayout({
-        'community_id': _community,
+        if (_community != null) 'community_id': _community,
         'amount': int.parse(_amount.text),
         'bank_account_version': bank.version,
         'pin': _pin.text,
@@ -126,8 +126,10 @@ class _PayoutRequestScreenState extends ConsumerState<PayoutRequestScreen> {
                           : null,
                       isExpanded: true,
                       decoration:
-                          const InputDecoration(labelText: 'Konteks komunitas'),
+                          const InputDecoration(labelText: 'Asal permintaan'),
                       items: [
+                        const DropdownMenuItem<String>(
+                            value: null, child: Text('Dompet pribadi')),
                         for (final c in list)
                           DropdownMenuItem(
                               value: c.id,
@@ -139,8 +141,7 @@ class _PayoutRequestScreenState extends ConsumerState<PayoutRequestScreen> {
                           : (v) => setState(() {
                                 _community = v;
                                 _key = financeRequestId();
-                              }),
-                      validator: (v) => v == null ? 'Pilih komunitas.' : null),
+                              })),
                   loading: () => const LinearProgressIndicator(),
                   error: (e, _) => FinanceError(
                       error: e,
@@ -149,10 +150,12 @@ class _PayoutRequestScreenState extends ConsumerState<PayoutRequestScreen> {
               RupiahField(
                   key: const Key('payout-amount'),
                   controller: _amount,
-                  label: 'Nominal pencairan',
+                  label: 'Nominal pencairan (minimal Rp10.000)',
+                  minimum: 10000,
                   enabled: !_sending && !_locked,
                   onChanged: (_) => _key = financeRequestId()),
-              const SizedBox(height: 16),
+              const FinanceMessage(
+                  'Biaya bank, bila ada, dipotong dari nominal pencairan. Rincian biaya dan jumlah bersih tercantum pada bukti transfer.'),
               TextFormField(
                   key: const Key('payout-pin'),
                   controller: _pin,

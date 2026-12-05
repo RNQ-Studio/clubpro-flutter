@@ -20,6 +20,7 @@ class TransferScreen extends ConsumerStatefulWidget {
 }
 
 class _TransferScreenState extends ConsumerState<TransferScreen> {
+  final _note = TextEditingController();
   final _form = GlobalKey<FormState>();
   final _amount = TextEditingController(), _pin = TextEditingController();
   late String? _community = widget.communityId;
@@ -34,6 +35,7 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
   @override
   void dispose() {
     _timer?.cancel();
+    _note.dispose();
     _amount.dispose();
     _pin.dispose();
     super.dispose();
@@ -66,6 +68,7 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
         'recipient_identity_id': int.parse(r.identityId),
         'recipient_community_id': int.parse(r.communityId),
         'amount': int.parse(_amount.text),
+        if (_note.text.trim().isNotEmpty) 'note': _note.text.trim(),
         'pin': _pin.text,
         'idempotency_key': _key
       });
@@ -104,6 +107,7 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
                 Text('Transfer saldo berhasil',
                     style: Theme.of(context).textTheme.headlineSmall),
                 Text(formatRupiah(sent.amount)),
+                if (sent.note.isNotEmpty) Text('Berita transfer: ${sent.note}'),
                 Text('Dari ${sent.sender} kepada ${sent.recipient}'),
                 SelectableText('Referensi: ${sent.reference}'),
                 Text(financeDate(sent.createdAt)),
@@ -179,6 +183,14 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
                                           child: const Text('Buka pembayaran'))
                                     ]))),
                   const SizedBox(height: 16),
+                  TextFormField(
+                      key: const Key('transfer-note'),
+                      controller: _note,
+                      enabled: !_retryLocked,
+                      maxLength: 250,
+                      decoration: const InputDecoration(
+                          labelText: 'Berita transfer (opsional)'),
+                      onChanged: (_) => setState(_edited)),
                   TextFormField(
                       key: const Key('transfer-search'),
                       enabled: !_sending && !_retryLocked,

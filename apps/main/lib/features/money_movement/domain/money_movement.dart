@@ -30,8 +30,16 @@ class MemberTransfer {
       required this.sender,
       required this.recipient,
       required this.createdAt,
+      this.note = '',
       this.direction = ''});
-  final String id, reference, status, sender, recipient, createdAt, direction;
+  final String id,
+      reference,
+      status,
+      sender,
+      recipient,
+      createdAt,
+      direction,
+      note;
   final int amount;
 }
 
@@ -45,7 +53,10 @@ class PayoutFragment {
       this.proofUrl,
       required this.createdAt,
       this.verifiedAt,
+      this.bankFee = 0,
       this.verifiedBy = ''});
+  final int bankFee;
+  int get netAmount => amount - bankFee;
   final String id, reference, note, status, createdAt, verifiedBy;
   final String? proofUrl, verifiedAt;
   final int amount;
@@ -66,6 +77,7 @@ class PayoutPart {
       required this.remaining,
       required this.status,
       required this.version,
+      this.canShareVerified = false,
       required this.canManage,
       this.founderPhone,
       required this.fragments,
@@ -75,7 +87,7 @@ class PayoutPart {
   final String id, communityId, communityName, status;
   final int amount, verified, remaining, version;
   final int released;
-  final bool canManage;
+  final bool canManage, canShareVerified;
   final String? founderPhone;
   final List<PayoutFragment> fragments;
   final List<PayoutEvent> events;
@@ -165,7 +177,7 @@ Uri? payoutWhatsAppUri(Payout payout, PayoutPart part) {
 
 String payoutProofShareText(
         Payout payout, PayoutPart part, PayoutFragment fragment) =>
-    'Bukti pencairan ${payout.reference} untuk ${payout.memberName}. ${part.communityName}; Rp${fragment.amount}; referensi ${fragment.reference}; tujuan ${payout.destination.bankName} ${payout.destination.maskedNumber}. Status aplikasi: ${payoutStatusLabel(part.status)}. Periksa nominal dan status pada aplikasi.';
+    'Bukti pencairan ${payout.reference} untuk ${payout.memberName}. ${part.communityName}. Jumlah bersih Rp${fragment.netAmount}, biaya bank Rp${fragment.bankFee}. Referensi ${fragment.reference}. Tujuan ${payout.destination.bankName} ${payout.destination.maskedNumber}. Status aplikasi: ${payoutStatusLabel(part.status)}. Periksa nominal dan status pada aplikasi.';
 
 Uri? payoutMemberWhatsAppUri(Payout payout) {
   final phone = normalizedWhatsAppPhone(payout.memberPhone);
