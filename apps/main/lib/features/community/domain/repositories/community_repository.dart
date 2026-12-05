@@ -28,6 +28,8 @@ abstract interface class CommunityRepository {
   Future<void> join(String communityId);
 
   /// Keluar, atau membatalkan permintaan bergabung.
+  Future<void> enter(String communityId);
+
   Future<void> leave(String communityId);
 
   Future<CommunityMembersPage> getMembers(

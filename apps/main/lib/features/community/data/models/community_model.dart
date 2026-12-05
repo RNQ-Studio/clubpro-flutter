@@ -21,6 +21,7 @@ class CommunityModel extends Community {
     super.membersCount,
     super.entitlementActive,
     super.platformActive,
+    super.leaveAt,
   });
 
   factory CommunityModel.fromJson(Map<String, dynamic> json) => CommunityModel(
@@ -40,6 +41,7 @@ class CommunityModel extends Community {
         membersCount: json['members_count'] as int?,
         entitlementActive: json['entitlement_active'] as bool?,
         platformActive: json['platform_active'] as bool?,
+        leaveAt: DateTime.tryParse(json['leave_at']?.toString() ?? ''),
       );
 }
 
@@ -60,6 +62,7 @@ class CommunityDetailModel extends CommunityDetail {
     super.membersCount,
     super.entitlementActive,
     super.platformActive,
+    super.leaveAt,
     required super.address,
     required super.contactName,
     required super.contactPhone,
@@ -93,6 +96,7 @@ class CommunityDetailModel extends CommunityDetail {
         membersCount: json['members_count'] as int?,
         entitlementActive: json['entitlement_active'] as bool?,
         platformActive: json['platform_active'] as bool?,
+        leaveAt: DateTime.tryParse(json['leave_at']?.toString() ?? ''),
         address: json['address'] as String,
         contactName: json['contact_name'] as String,
         contactPhone: json['contact_phone'] as String,

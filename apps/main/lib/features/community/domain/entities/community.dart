@@ -75,6 +75,7 @@ class Community {
     this.membersCount,
     this.entitlementActive,
     this.platformActive,
+    this.leaveAt,
   });
 
   final String id;
@@ -98,6 +99,7 @@ class Community {
   final CommunityMembershipStatus? myStatus;
   final int? membersCount;
   final bool? entitlementActive, platformActive;
+  final DateTime? leaveAt;
 
   String get location => '$cityName, $provinceName';
 
@@ -129,6 +131,7 @@ class CommunityDetail extends Community {
     super.membersCount,
     super.entitlementActive,
     super.platformActive,
+    super.leaveAt,
     required this.address,
     required this.contactName,
     required this.contactPhone,

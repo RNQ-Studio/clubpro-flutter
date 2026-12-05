@@ -52,6 +52,9 @@ class CommunityRepositoryImpl implements CommunityRepository {
   Future<void> join(String communityId) => _remote.join(communityId);
 
   @override
+  Future<void> enter(String communityId) => _remote.enter(communityId);
+
+  @override
   Future<void> leave(String communityId) => _remote.leave(communityId);
 
   @override

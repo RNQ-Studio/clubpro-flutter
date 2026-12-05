@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/entities/community.dart';
 import '../../../directory/presentation/community_edit_screen.dart';
+import '../../../finance/presentation/billing_screen.dart';
 import '../community_providers.dart';
 import '../widgets/club_activities_tab.dart';
 import '../widgets/club_gallery_tab.dart';
@@ -41,10 +42,61 @@ class CommunityDetailScreen extends ConsumerWidget {
               onRetry: () => ref.invalidate(provider),
             ),
           ),
-          data: (community) =>
-              _ClubView(community: community, initialTab: initialTab),
+          data: (community) => community.isMember &&
+                  (community.platformActive == false ||
+                      community.entitlementActive == false) &&
+                  community.leaveAt == null
+              ? BillingScreen(
+                  communityId: community.id,
+                  scope: community.platformActive == false &&
+                          community.myRole == CommunityRole.creator
+                      ? 'platform'
+                      : 'member')
+              : community.leaveAt == null
+                  ? _ClubView(community: community, initialTab: initialTab)
+                  : _EnterPendingCommunity(
+                      key: ValueKey(community.id), community: community),
         );
   }
+}
+
+class _EnterPendingCommunity extends ConsumerStatefulWidget {
+  const _EnterPendingCommunity({super.key, required this.community});
+  final CommunityDetail community;
+  @override
+  ConsumerState<_EnterPendingCommunity> createState() =>
+      _EnterPendingCommunityState();
+}
+
+class _EnterPendingCommunityState
+    extends ConsumerState<_EnterPendingCommunity> {
+  Object? error;
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(_enter);
+  }
+
+  Future<void> _enter() async {
+    try {
+      setState(() => error = null);
+      await ref.read(communityRepositoryProvider).enter(widget.community.id);
+      if (!mounted) return;
+      ref.invalidate(joinedCommunitiesProvider);
+      ref.invalidate(communityDetailProvider(widget.community.id));
+    } catch (e) {
+      if (mounted) setState(() => error = e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+      appBar: AppBar(),
+      body: Center(
+          child: error == null
+              ? const CircularProgressIndicator()
+              : CommunityErrorView(
+                  message: error.toString(), onRetry: _enter)));
 }
 
 class _ClubView extends ConsumerWidget {

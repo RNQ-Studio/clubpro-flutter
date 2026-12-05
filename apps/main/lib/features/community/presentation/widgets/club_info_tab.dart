@@ -22,8 +22,8 @@ class ClubInfoTab extends ConsumerWidget {
     final confirmed = await confirmClubAction(
       context,
       title: 'Keluar dari komunitas?',
-      message: 'Anda perlu meminta bergabung lagi untuk kembali ke '
-          '${community.name}.',
+      message:
+          'Anda akan keluar dari ${community.name} dalam 3 hari. Membuka komunitas ini kembali sebelum batas waktu akan membatalkan permintaan.',
       action: 'Keluar',
       destructive: true,
     );
@@ -32,7 +32,7 @@ class ClubInfoTab extends ConsumerWidget {
     final left = await runClubAction(
       context,
       () => ref.read(communityRepositoryProvider).leave(community.id),
-      success: 'Anda keluar dari ${community.name}',
+      success: 'Permintaan keluar berlaku dalam 3 hari.',
     );
     if (!left || !context.mounted) return;
     ref.invalidate(communityDetailProvider(community.id));

@@ -352,6 +352,9 @@ class FakeCommunityRepository implements CommunityRepository, RegionRepository {
   Future<void> join(String communityId) async => _record('join');
 
   @override
+  Future<void> enter(String communityId) async {}
+
+  @override
   Future<void> leave(String communityId) async => _record('leave');
 
   @override

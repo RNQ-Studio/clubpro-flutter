@@ -106,6 +106,9 @@ class CommunityRemoteDataSource {
   Future<void> join(String id) =>
       _guard(() => _dio.post('v1/communities/$id/join'));
 
+  Future<void> enter(String id) =>
+      _guard(() => _dio.post('v1/communities/$id/enter'));
+
   Future<void> leave(String id) =>
       _guard(() => _dio.post('v1/communities/$id/leave'));
 
